@@ -66,15 +66,19 @@ function render(s) {
   const ui = new Set(s.systemUI.split(" ")), app = new Set(s.editor.split(" "));
   const hook = (set, key) => set.has(key) ? "已匹配" : set.has("ready") ? "未匹配" : "未确认加载";
   const config = val => val === true ? "已开启" : val === false ? "未开启" : "未读到配置";
-  function modes() {
+  function editorFeature(key, needsStyles = false) {
     if (!s.renderer) return "缺少息屏服务";
-    if (!app.has("ready")) return "未确认加载";
-    return app.has("modes") && app.has("styles") ? "已匹配" : "未完全匹配";
+    const runtime = ui.has(key);
+    const settings = app.has(key) && (!needsStyles || app.has("styles"));
+    if (runtime && settings) return "息屏与设置页均已匹配";
+    if (runtime) return app.has("ready") ? "息屏已匹配 · 设置页未完全匹配" : "息屏已匹配";
+    if (settings) return "设置页已匹配 · 息屏待确认";
+    return hook(ui, key);
   }
   const rows = [
     ["息屏显示", s.aod === false ? "系统未开放" : s.on === null ? "读取失败" : s.on ? "已开启" : "已关闭"],
-    ["始终显示", modes()],
-    ["与锁屏一致", hook(app, "linkage")],
+    ["始终显示", editorFeature("modes", true)],
+    ["与锁屏一致", editorFeature("linkage")],
     ["全屏息屏配置", config(s.fullscreen)],
     ["自动亮度", s.brightness && ui.has("brightness") ? "系统曲线已接入" : config(s.brightness)],
     ["LCD 显示适配", hook(ui, "lcd")],
