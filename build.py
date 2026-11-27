@@ -13,11 +13,17 @@ ROOT = Path(__file__).resolve().parent
 MODULE = ROOT / "module"
 INSTALLER = ROOT / "installer/src/main/java"
 HOOK = ROOT / "hook/src/main"
-HOOK_APK_PATH = "system/product/app/TabletAOD/TabletAOD.apk"
+HOOK_APK_PATH = "plugin.apk"
 MODULE_FILES = (
     "module.prop",
     "customize.sh",
     "cache-transition.sh",
+    "control.sh",
+    "boot-completed.sh",
+    "uninstall.sh",
+    "webroot/index.html",
+    "webroot/style.css",
+    "webroot/app.js",
     "system/product/etc/permissions/hyperos-lcd-aod.xml",
 )
 

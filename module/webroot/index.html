@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>TabletAOD</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <main>
+    <header><div><h1>TabletAOD</h1><span id="version"></span></div><button id="refresh">刷新</button></header>
+    <p id="message" role="status" hidden></p>
+    <div id="panel" hidden>
+      <section class="editor">
+        <div class="heading"><h2>息屏与锁屏编辑</h2><span id="renderer"></span></div>
+        <p id="active"></p>
+        <div class="row"><div><label id="force-label">强制装载</label><small id="mountState"></small></div>
+          <button class="switch" id="mount" role="switch" aria-labelledby="force-label" aria-checked="false"></button></div>
+        <div class="row"><div><span>已选 APK</span><small id="selected"></small></div><button id="choose">选择 APK</button></div>
+        <div class="actions" id="updateActions" hidden><button id="appInfo">管理已安装的应用更新</button></div>
+      </section>
+      <section>
+        <div class="heading"><h2>LSPosed 插件</h2><span id="pluginState"></span></div>
+        <div class="row"><span>系统界面</span><span id="systemUI"></span></div>
+        <div class="row"><span>息屏与锁屏编辑</span><span id="app"></span></div>
+        <div class="actions"><button id="plugin"></button></div>
+      </section>
+      <section class="features">
+        <div class="heading"><h2>息屏功能</h2><button id="settings">打开系统设置</button></div>
+        <dl id="features"></dl>
+      </section>
+    </div>
+    <dialog id="picker">
+      <form method="dialog"><h2>选择锁屏编辑</h2><p id="pickerInfo">Download</p><div id="files"></div>
+        <div class="actions"><button value="cancel">取消</button><button id="apply" type="button">使用此 APK</button></div>
+      </form>
+    </dialog>
+    <dialog id="remove"><form method="dialog"><h2>卸载 TabletAOD 插件？</h2><p>重启后两个作用域停止加载，可在这里重新安装。</p>
+      <div class="actions"><button value="cancel">取消</button><button value="remove" class="danger">卸载</button></div>
+    </form></dialog>
+  </main>
+</body>
+</html>

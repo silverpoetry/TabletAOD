@@ -21,10 +21,11 @@ TabletAOD 让 HyperOS 4 平板使用系统的息屏设置、时钟和锁屏样�
 
 ## 安装
 
-1. 准备 HyperOS 4、具备系统文件挂载能力的 KernelSU，以及能对系统应用生效的 LSPosed。通过有权使用的来源，在设备上准备含息屏渲染插件的 `com.miui.aod`。
-2. 从 Release 下载 `TabletAOD-v0.9.0.zip` 和同名 `.sha256`，核对摘要后在 KernelSU 中安装 ZIP。安装器会分别询问是否已装好息屏组件、是否会手动启用 LSPosed 插件。每次按音量加确认，音量减退出。[下载公开版](https://github.com/silverpoetry/TabletAOD/releases/latest)
-3. 重启，在 LSPosed 启用 **TabletAOD**，勾选 **系统界面**（`com.android.systemui`）和 **息屏与锁屏编辑**（`com.miui.aod`，部分 ROM 显示为「锁屏编辑」）。再次重启，在系统设置搜索「息屏显示」。
-4. 从测试版升级时，在 LSPosed 关闭原来的 HyperOS LCD AOD、Sheng LCD AOD 或 Turner LCD AOD。KernelSU 会沿用同一模块 ID。降级安装受限、沿用已有组件和卸载恢复见[安装指南](docs/installation.md)。
+1. 准备 HyperOS 4、支持系统挂载的 KernelSU 和 LSPosed。使用手机版「息屏与锁屏编辑」时，把它的 APK 放进平板的 **Download**。当前组件已有息屏渲染服务，可以直接沿用。
+2. 在 KernelSU 安装通用 ZIP。第一步选是否装载锁屏编辑，第二步选是否安装 TabletAOD 插件。**音量加选择，音量减跳过当前项。** [下载通用版](https://github.com/silverpoetry/TabletAOD/releases/latest)
+3. 重启，在 LSPosed 启用 **TabletAOD**，勾选 **系统界面**（`com.android.systemui`）和 **息屏与锁屏编辑**（`com.miui.aod`），再重启一次。在模块 WebUI 点「打开系统设置」选择息屏样式和显示模式。
+
+WebUI 显示当前锁屏编辑版本、渲染服务和两个作用域的加载结果。可以更换 APK、开关强制装载、卸载或重新安装插件。选中的文件由模块保存，导入后可以删除 Download 中的原件。旧版冲突只在安装时检测到才提示。[升级和卸载](docs/installation.md)
 
 ## 兼容性与验证
 

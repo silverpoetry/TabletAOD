@@ -1,6 +1,8 @@
 package com.silverpoetry.tabletAOD;
 
+import android.app.Instrumentation;
 import android.content.Context;
+import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.res.Configuration;
 import android.os.Bundle;
@@ -29,12 +31,14 @@ public final class Hook implements IXposedHookLoadPackage {
 
     @Override
     public void handleLoadPackage(LoadPackageParam load) {
+        if (!load.packageName.equals(load.processName)) return;
         if (AOD.equals(load.packageName)) {
+            Probe.attach(AOD);
             ClassLoader loader = load.classLoader;
-            if (findClass(SHOW_STYLE, loader) == null) return;
             Class<?> utils = configureAodPlugin(loader, isLcd());
             if (utils != null) configureStyleList(loader, utils);
         } else if (SYSTEM_UI.equals(load.packageName)) {
+            Probe.attach(SYSTEM_UI);
             boolean lcd = isLcd();
             observeAodPlugin(load.classLoader, lcd);
             if (lcd) configureLcdDisplay(load.classLoader);
@@ -61,12 +65,13 @@ public final class Hook implements IXposedHookLoadPackage {
     private static synchronized Class<?> configureAodPlugin(ClassLoader loader, boolean lcd) {
         Class<?> utils = findClass("com.miui.aod.Utils", loader);
         if (utils == null || !configuredPlugins.add(utils)) return utils;
-        hook(utils, "isSupportLinkageStyle", XC_MethodReplacement.returnConstant(true));
-        hook(utils, "isShowAlwaysWhenCharging", XC_MethodReplacement.returnConstant(false), Context.class);
-        hook(utils, "resolveShowStyle", before(p -> {
+        Probe.matched("linkage", hook(utils, "isSupportLinkageStyle", XC_MethodReplacement.returnConstant(true)));
+        boolean charging = hook(utils, "isShowAlwaysWhenCharging", XC_MethodReplacement.returnConstant(false), Context.class);
+        boolean modeHook = hook(utils, "resolveShowStyle", before(p -> {
             int mode = (int) p.args[1];
             if (mode == SHOW_ON_TAP || mode == SHOW_ALWAYS) p.setResult(mode);
         }), Context.class, int.class);
+        Probe.matched("modes", charging && modeHook);
         if (lcd) configureSmartTimeout(loader);
         return utils;
     }
@@ -75,11 +80,19 @@ public final class Hook implements IXposedHookLoadPackage {
         Class<?> styles = findClass("com.miui.aod.settings.AodStyleCategoriesActivity", loader);
         if (styles == null) return;
         HookScope styleList = new HookScope();
-        hook(styles, "onCreate", styleList, Bundle.class);
+        boolean activity = hook(styles, "onCreate", styleList, Bundle.class);
         hook(styles, "onConfigurationChanged", styleList, Configuration.class);
-        hook(utils, "isPadDevice", before(p -> {
+        boolean gate = hook(utils, "isPadDevice", before(p -> {
             if (styleList.active()) p.setResult(false);
         }));
+        Probe.matched("styles", activity && gate);
+        // Settings can address the separate pad Activity directly, bypassing the regular entry.
+        Class<?> pad = findClass("com.miui.aod.settings.AodStyleCategoriesActivityForPad", loader);
+        if (activity && gate && pad != null) {
+            hook(Instrumentation.class, "newActivity", before(p -> {
+                if (pad.getName().equals(p.args[1])) p.args[1] = styles.getName();
+            }), ClassLoader.class, String.class, Intent.class);
+        }
     }
 
     private static void configureSmartTimeout(ClassLoader loader) {
@@ -88,7 +101,7 @@ public final class Hook implements IXposedHookLoadPackage {
         Field lightByFod = XposedHelpers.findFieldIfExists(controller, "lightByFOD");
         if (lightByFod != null) {
             // A stale fingerprint display request otherwise leaves the LCD backlight on.
-            hook(controller, "smartHide", before(p -> lightByFod.setBoolean(p.thisObject, false)));
+            Probe.matched("timeout", hook(controller, "smartHide", before(p -> lightByFod.setBoolean(p.thisObject, false))));
         }
     }
 
@@ -105,18 +118,18 @@ public final class Hook implements IXposedHookLoadPackage {
         Class<?> injector = findClass("com.android.keyguard.injector.DozeServiceHostInjector", loader);
         hook(injector, "updateMayNeedScreenFade", XC_MethodReplacement.returnConstant(false));
         // NaN leaves brightness to HyperOS. The phone plugin can request panel maximum for a clock.
-        hook(DreamService.class, "setDozeScreenBrightness", before(p -> {
+        Probe.matched("brightness", hook(DreamService.class, "setDozeScreenBrightness", before(p -> {
             if (host.isInstance(p.thisObject)) p.args[0] = Float.NaN;
-        }), float.class);
+        }), float.class));
         // Translate the request to Android while the plugin keeps its own doze state.
-        hook(DreamService.class, "setDozeScreenState", before(p -> {
+        Probe.matched("lcd", hook(DreamService.class, "setDozeScreenState", before(p -> {
             if (!host.isInstance(p.thisObject)) return;
             int state = (int) p.args[0];
             if (state == Display.STATE_DOZE || state == Display.STATE_DOZE_SUSPEND
                     || state == Display.STATE_ON_SUSPEND) {
                 p.args[0] = Display.STATE_ON;
             }
-        }), int.class);
+        }), int.class));
     }
 
     static Class<?> findClass(String name, ClassLoader loader) {
@@ -127,9 +140,11 @@ public final class Hook implements IXposedHookLoadPackage {
         return type == null ? null : XposedHelpers.findMethodExactIfExists(type, name, (Object[]) parameters);
     }
 
-    static void hook(Class<?> type, String name, XC_MethodHook callback, Class<?>... parameters) {
+    static boolean hook(Class<?> type, String name, XC_MethodHook callback, Class<?>... parameters) {
         Method method = method(type, name, parameters);
-        if (method != null) XposedBridge.hookMethod(method, callback);
+        if (method == null) return false;
+        XposedBridge.hookMethod(method, callback);
+        return true;
     }
 
     interface BeforeHook {

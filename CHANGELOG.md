@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.0.0] - 2026-11-27
+
+- 通用版从 Download 导入手机版锁屏编辑，私用版可装载随包 APK。两版共用后续安装步骤和 WebUI。
+- 新增 KernelSU WebUI，显示锁屏编辑版本、渲染服务、SystemUI 和锁屏编辑的插件回报，可更换组件、切换挂载及卸载插件。
+- 安装器只在发现旧模块或旧插件时报告冲突。支持系统设置直接进入平板息屏页的入口，壁纸逐帧适配可识别兼容的方法重载。
+
 ## [0.9.0] - 2026-11-27
 
 ### Added
@@ -14,3 +20,5 @@
 - 公开分发采用用户自备息屏组件的方式。设备上的原厂文件只在安装时读取和处理。
 
 [0.9.0]: https://github.com/silverpoetry/TabletAOD/releases/tag/v0.9.0
+
+[1.0.0]: https://github.com/silverpoetry/TabletAOD/releases/tag/v1.0.0

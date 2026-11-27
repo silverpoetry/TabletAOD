@@ -18,12 +18,13 @@ TabletAOD brings the native HyperOS 4 always-on display (AOD) to tablets. The in
 
 ## Install
 
-1. Use HyperOS 4 with KernelSU, working systemless mounts and LSPosed. Obtain a compatible `com.miui.aod` with the rendering plugin from a source you are entitled to use. Install it on the device first.
-2. Download the module ZIP and its `.sha256` sidecar from Releases. Compare the SHA-256 checksum, then install the ZIP in KernelSU. Use **Volume Up** to confirm each of the two prompts about the AOD component and manual LSPosed activation. **Volume Down** cancels the installation. [Latest release](https://github.com/silverpoetry/TabletAOD/releases/latest)
-3. Reboot, enable **TabletAOD** in LSPosed, and select **System UI** (`com.android.systemui`) and **AOD / lock screen editor** (`com.miui.aod`). Reboot again and search for always-on display in Settings.
-4. When upgrading from a development build, disable the old HyperOS LCD AOD, Sheng LCD AOD or Turner LCD AOD hook. The KernelSU module ID remains `hyperos_lcd_aod`. Uninstall the module through KernelSU and reboot to restore the ROM files. A separately installed AOD application update can be managed through Android app settings.
+1. Use HyperOS 4, KernelSU with systemless mounts, and LSPosed. Put a compatible phone lock screen editor APK in the tablet’s **Download** folder if the stock component lacks an AOD rendering service.
+2. Flash the universal ZIP in KernelSU. The first prompt offers to mount the editor. The second offers to install the TabletAOD plugin. **Volume Up** selects the item. **Volume Down** skips it. [Latest release](https://github.com/silverpoetry/TabletAOD/releases/latest)
+3. Reboot, enable **TabletAOD** in LSPosed, select **System UI** (`com.android.systemui`) and **AOD / lock screen editor** (`com.miui.aod`), then reboot. Open the system AOD settings from the module WebUI.
 
-If Android rejects a compatible component as a downgrade, the build script supports a local bundle made with a lawfully obtained APK. Redistribution of that bundle requires rights to distribute the included component. [Build options](docs/build.md)
+The WebUI shows the active component version, rendering service and responses from each running hook scope. It can select a Download APK, switch its mount, and install or remove the plugin. Once imported, the editor is stored in the module. A separately installed Android application update can take priority over the mounted system copy. The dashboard shows which version Android is using.
+
+For a local bundle, supply the editor when building. The first prompt then offers the included APK. Both variants share the dashboard and plugin. Uninstall older development modules and their plugins and reboot before moving to this version. [Build options](docs/build.md)
 
 ## Compatibility
 

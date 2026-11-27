@@ -11,9 +11,11 @@ import tempfile
 from zipfile import ZipFile
 
 PACKAGE = "com.silverpoetry.tabletAOD"
-HOOK = "system/product/app/TabletAOD/TabletAOD.apk"
+HOOK = "plugin.apk"
 PUBLIC_FILES = {
     "module.prop", "customize.sh", "cache-transition.sh", "prepare.jar", HOOK,
+    "control.sh", "boot-completed.sh", "uninstall.sh",
+    "webroot/index.html", "webroot/style.css", "webroot/app.js",
     "system/product/etc/permissions/hyperos-lcd-aod.xml",
     "LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md",
 }
