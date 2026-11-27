@@ -10,7 +10,7 @@
 
 在 KernelSU 的 TabletAOD 卡片打开 WebUI。「息屏与锁屏编辑」显示 Android 当前加载的版本，以及它是否提供息屏渲染服务。
 
-- **选择 APK** 显示 Download 中的锁屏编辑。选择后模块保存一份副本，可以删除 Download 中的原件。强制装载开启时，更换 APK 会在下次重启时生效。
+- **选择 APK** 可以浏览内部共享存储和已挂载的外置存储。选择后模块保存一份副本，可以删除 Download 中的原件。强制装载开启时，更换 APK 会在下次重启时生效。
 - **强制装载** 将保存的组件放在 ROM 的系统 APK 路径。关闭并重启后恢复系统组件。若 Android 仍优先使用单独安装的应用更新，面板会标明「Android 应用更新」。需要切换到挂载版本时，可在应用信息中卸载更新后重启。
 - **LSPosed 插件** 可以单独卸载或重新安装，重启后生效。重新安装后请在 LSPosed 核对作用域。
 - **息屏功能** 分别列出 ROM 配置和当前进程匹配到的方法。打开息屏设置后刷新，可以看到锁屏编辑进程的回报；双击锁屏过渡后刷新，可以查看壁纸缩放是否执行。注视感知配置表示 ROM 开放了该入口，镜头和传感器是否实际识别到人需要实机测试。
@@ -26,7 +26,7 @@
 同一条 Release 附有 SHA-256 文件。在下载目录运行以下命令。
 
 ~~~sh
-sha256sum -c TabletAOD-v1.0.0.zip.sha256
+sha256sum -c TabletAOD-v1.0.1.zip.sha256
 ~~~
 
-Windows 可使用 `Get-FileHash .\TabletAOD-v1.0.0.zip -Algorithm SHA256`，与同名校验文件比对。
+Windows 可使用 `Get-FileHash .\TabletAOD-v1.0.1.zip -Algorithm SHA256`，与同名校验文件比对。

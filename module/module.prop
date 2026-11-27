@@ -1,6 +1,6 @@
 id=hyperos_lcd_aod
 name=TabletAOD
-version=1.0.0
-versionCode=13
+version=1.0.1
+versionCode=14
 author=silverpoetry
 description=HyperOS 4 平板息屏显示 · 在 WebUI 管理锁屏编辑和 LSPosed 插件。

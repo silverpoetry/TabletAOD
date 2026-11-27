@@ -14,6 +14,7 @@ report() {
     sed -n 's/.*data="\(v1 [^"]*\)".*/\1/p'
 }
 
+{
 case "$1" in
   open-settings) am start --user current -a com.miui.aod.style_list >/dev/null ;;
   status) manager status "$(report com.android.systemui)" "$(report com.miui.aod)" "$(settings --user current get secure doze_always_on)" ;;
@@ -25,6 +26,8 @@ case "$1" in
   plugin-off)
     rm -f "$plugin" && sh "$mod/uninstall.sh" schedule
     ;;
-  setup|choices|select|mount-on|mount-off) manager "$@" ;;
+  browse|select) manager "$1" "$(am get-current-user)" "$2" ;;
+  setup|mount-on|mount-off) manager "$@" ;;
   *) exit 2 ;;
 esac
+} </dev/null

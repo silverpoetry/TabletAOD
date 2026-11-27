@@ -50,3 +50,10 @@ dialog p { margin: 7px 0 13px; }
 input { accent-color: var(--accent); }
 [hidden] { display: none !important; }
 @media (max-width: 660px) { #panel { grid-template-columns: 1fr; } section { padding: 19px; } .features { grid-column: auto; } }
+
+.location { display: flex; align-items: center; gap: 12px; margin: 12px 0; }
+.location p, #pickerError { overflow-wrap: anywhere; margin: 0; }
+#pickerError { color: var(--negative); margin-bottom: 10px; }
+#files { overflow-y: auto; max-height: min(46vh, 420px); }
+#files .folder { display: block; text-align: left; width: 100%; border-radius: 10px; background: transparent; overflow-wrap: anywhere; }
+#files .folder::after { content: " ›"; }

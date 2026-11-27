@@ -33,7 +33,9 @@
       </section>
     </div>
     <dialog id="picker">
-      <form method="dialog"><h2>选择锁屏编辑</h2><p id="pickerInfo">Download</p><div id="files"></div>
+      <form method="dialog"><h2>选择锁屏编辑</h2>
+        <div class="location"><button id="up" type="button">上一级</button><p id="pickerInfo"></p></div>
+        <p id="pickerError" role="status" hidden></p><div id="files"></div>
         <div class="actions"><button value="cancel">取消</button><button id="apply" type="button">使用此 APK</button></div>
       </form>
     </dialog>

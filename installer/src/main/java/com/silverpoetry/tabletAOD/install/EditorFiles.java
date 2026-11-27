@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import org.json.JSONArray;
+import org.json.JSONObject;
 
 final class EditorFiles {
     static final String PACKAGE = "com.miui.aod";
@@ -58,17 +59,70 @@ final class EditorFiles {
         return result;
     }
 
-    JSONArray choices() throws Exception {
-        JSONArray result = new JSONArray();
-        for (File file : candidates()) result.put(file.getName());
-        return result;
+    private List<File> storageRoots(String user) throws IOException {
+        if (!user.matches("[0-9]+")) throw new IOException("无法读取当前用户。");
+        List<File> roots = new ArrayList<>();
+        roots.add(new File("/storage/emulated", user).getCanonicalFile());
+        File[] volumes = new File("/storage").listFiles(f -> f.isDirectory()
+                && f.getName().matches("[0-9a-fA-F]{4}-[0-9a-fA-F]{4}|[0-9a-fA-F-]{36}"));
+        if (volumes != null) {
+            Arrays.sort(volumes, Comparator.comparing(File::getName));
+            for (File volume : volumes) roots.add(volume.getCanonicalFile());
+        }
+        return roots;
     }
 
-    void select(String encodedName) throws Exception {
-        byte[] bytes = new byte[encodedName.length() / 2];
-        for (int i = 0; i < bytes.length; i++) bytes[i] = (byte) Integer.parseInt(encodedName.substring(i * 2, i * 2 + 2), 16);
-        File file = new File(DOWNLOAD, new String(bytes, StandardCharsets.UTF_8)).getCanonicalFile();
-        if (!DOWNLOAD.getCanonicalFile().equals(file.getParentFile())) throw new IOException("请在 Download 中选择 APK。");
+    private static byte[] decodePath(String hex) throws IOException {
+        if ((hex.length() & 1) != 0 || !hex.matches("[0-9a-f]+")) throw new IOException("文件路径无效。");
+        byte[] bytes = new byte[hex.length() / 2];
+        for (int i = 0; i < bytes.length; i++) bytes[i] = (byte) Integer.parseInt(hex.substring(i * 2, i * 2 + 2), 16);
+        return bytes;
+    }
+
+    private static String encodePath(String value) {
+        StringBuilder hex = new StringBuilder();
+        for (byte b : value.getBytes(StandardCharsets.UTF_8)) {
+            hex.append(Character.forDigit((b & 255) >> 4, 16)).append(Character.forDigit(b & 15, 16));
+        }
+        return hex.toString();
+    }
+
+    private File sharedFile(List<File> roots, String encoded) throws IOException {
+        File file = new File(new String(decodePath(encoded),
+                StandardCharsets.UTF_8)).getCanonicalFile();
+        for (File root : roots) {
+            if (file.toPath().startsWith(root.toPath())) return file;
+        }
+        throw new IOException("请选择共享存储中的文件。");
+    }
+
+    private JSONObject entry(File file, String label) throws Exception {
+        return new JSONObject().put("name", label).put("directory", file.isDirectory())
+                .put("id", encodePath(file.getPath()));
+    }
+
+    JSONObject browse(String user, String encoded) throws Exception {
+        List<File> roots = storageRoots(user);
+        JSONArray entries = new JSONArray();
+        JSONObject result = new JSONObject().put("entries", entries);
+        if (encoded.isEmpty()) {
+            entries.put(entry(roots.get(0), "内部存储"));
+            for (File volume : roots.subList(1, roots.size())) entries.put(entry(volume, volume.getName()));
+            return result.put("name", "存储位置");
+        }
+        File folder = sharedFile(roots, encoded);
+        File[] files = folder.listFiles(f -> (f.isDirectory() || f.getName().toLowerCase(Locale.ROOT).endsWith(".apk")));
+        if (files == null) throw new IOException("无法读取此目录。");
+        Arrays.sort(files, Comparator.comparing(File::isDirectory).reversed()
+                .thenComparing(File::getName, String.CASE_INSENSITIVE_ORDER));
+        for (File file : files) entries.put(entry(file, file.getName()));
+        File internal = roots.get(0);
+        return result.put("name", folder.equals(internal) ? "内部存储" : folder.getName());
+    }
+
+    void select(String user, String encoded) throws Exception {
+        File file = sharedFile(storageRoots(user), encoded);
+        if (!file.isFile()) throw new IOException("找不到所选 APK。");
         importFile(file.toPath(), selected());
     }
 

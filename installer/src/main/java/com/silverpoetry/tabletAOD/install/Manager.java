@@ -35,11 +35,11 @@ public final class Manager {
             Manager m = new Manager(Paths.get(args[0]));
             switch (args[1]) {
                 case "setup": m.editor.setup("1".equals(args[2]), Paths.get(args[3])); break;
-                case "choices": System.out.println(m.editor.choices()); break;
-                case "select": m.editor.select(args[2]); break;
+                case "browse": System.out.println(m.editor.browse(args[2], args[3])); break;
+                case "select": m.editor.select(args[2], args[3]); break;
                 case "mount-on": m.editor.setEnabled(true); break;
                 case "mount-off": m.editor.setEnabled(false); break;
-                case "status": System.out.println(m.status(args[2], args[3], "1".equals(args[4]))); break;
+                case "status": System.out.println(m.status(args[2], args[3], args[4])); break;
                 default: throw new IllegalArgumentException("未知操作。");
             }
         } catch (Exception e) {
@@ -79,7 +79,7 @@ public final class Manager {
         } catch (ReflectiveOperationException e) { return JSONObject.NULL; }
     }
 
-    private JSONObject status(String ui, String app, boolean aodOn) throws Exception {
+    private JSONObject status(String ui, String app, String aodOn) throws Exception {
         Path module = editor.module;
         Path prop = module.resolve("module.prop");
         Properties metadata = new Properties();
@@ -103,7 +103,7 @@ public final class Manager {
         boolean effective = mount && !update && !source.isEmpty() && sameContents(editor.target, Paths.get(source));
         String loaded = !ui.isEmpty() && !app.isEmpty() ? "两个作用域已加载" :
                 !ui.isEmpty() ? "系统界面已加载" : !app.isEmpty() ? "锁屏编辑已加载" :
-                installed(PLUGIN) == null ? "未安装" : "未收到进程回报";
+                installed(PLUGIN) == null ? "未安装" : "未确认加载";
         String summary = "锁屏编辑" + (renderer ? "支持息屏" : "缺少息屏服务") + " · LSPosed " + loaded;
         if (pending) summary += " · 待重启";
         if (!metadata.getProperty("description", "").equals(summary)) {
@@ -124,6 +124,7 @@ public final class Manager {
                 .put("aod", feature("support_aod")).put("fullscreen", feature("support_aod_fullscreen"))
                 .put("brightness", feature("support_special_localized_aod_brightness"))
                 .put("attention", feature("support_aod_aon"))
-                .put("on", aodOn);
+                .put("on", "1".equals(aodOn) ? Boolean.TRUE :
+                        "0".equals(aodOn) || "null".equals(aodOn) ? Boolean.FALSE : JSONObject.NULL);
     }
 }

@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.0.1] - 2026-11-27
+
+- 修复 WebUI 查询息屏开关和 LSPosed 进程状态时的命令失败。
+- 选择 APK 时可浏览内部共享存储和已挂载的外置存储。
+
 ## [1.0.0] - 2026-11-27
 
 - 通用版从 Download 导入手机版锁屏编辑，私用版可装载随包 APK。两版共用后续安装步骤和 WebUI。
@@ -22,3 +27,5 @@
 [0.9.0]: https://github.com/silverpoetry/TabletAOD/releases/tag/v0.9.0
 
 [1.0.0]: https://github.com/silverpoetry/TabletAOD/releases/tag/v1.0.0
+
+[1.0.1]: https://github.com/silverpoetry/TabletAOD/releases/tag/v1.0.1

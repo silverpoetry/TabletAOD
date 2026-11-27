@@ -5,6 +5,7 @@ const controller = "sh /data/adb/modules/hyperos_lcd_aod/control.sh";
 let serial = 0;
 let state;
 let busy = false;
+let folders = [];
 
 function command(args) {
   return new Promise((resolve, reject) => {
@@ -30,12 +31,18 @@ async function action(work) {
   busy = true;
   document.querySelectorAll("main button").forEach(b => b.disabled = true);
   try { await work(); }
-  catch (e) { message(e.message); }
+  catch (e) {
+    if (el("picker").open) {
+      el("pickerError").textContent = e.message;
+      el("pickerError").hidden = false;
+    } else message(e.message);
+  }
   finally {
     busy = false;
     document.querySelectorAll("main button").forEach(b => b.disabled = false);
     el("mount").disabled = !state?.selected;
     el("apply").disabled = !el("files").querySelector(":checked");
+    el("up").disabled = !folders.length;
   }
 }
 
@@ -50,23 +57,22 @@ function render(s) {
   el("mountState").textContent = !s.mount ? "使用系统当前版本" : s.update ? "Android 优先使用已安装的应用更新" :
     s.pending ? "重启后装载" : s.effective ? "当前使用所选 APK" : "未检测到所选 APK 生效";
   el("updateActions").hidden = !(s.mount && s.update);
-  const loaded = text => text ? "已加载" : s.plugin ? "未收到进程回报" : "未安装";
-  el("systemUI").textContent = loaded(s.systemUI);
-  el("app").textContent = loaded(s.editor);
+  el("systemUI").textContent = s.systemUI ? "已加载" : s.plugin ? "未确认加载，请检查作用域" : "未安装";
+  el("app").textContent = s.editor ? "已加载" : s.plugin ? "打开息屏设置后刷新" : "未安装";
   el("pluginState").textContent = s.plannedPlugin === s.plugin ? (s.plugin ? "已安装" : "未安装") :
     (s.plannedPlugin ? "待重启安装" : "待重启卸载");
   el("plugin").textContent = s.plannedPlugin ? "卸载插件" : "安装插件";
   el("plugin").classList.toggle("danger", s.plannedPlugin);
   const ui = new Set(s.systemUI.split(" ")), app = new Set(s.editor.split(" "));
-  const hook = (set, key) => set.has(key) ? "已匹配" : set.has("ready") ? "未匹配" : "待进程回报";
+  const hook = (set, key) => set.has(key) ? "已匹配" : set.has("ready") ? "未匹配" : "未确认加载";
   const config = val => val === true ? "已开启" : val === false ? "未开启" : "未读到配置";
   function modes() {
     if (!s.renderer) return "缺少息屏服务";
-    if (!app.has("ready")) return "待进程回报";
+    if (!app.has("ready")) return "未确认加载";
     return app.has("modes") && app.has("styles") ? "已匹配" : "未完全匹配";
   }
   const rows = [
-    ["息屏显示", s.aod === false ? "系统未开放" : s.on ? "已开启" : "已关闭"],
+    ["息屏显示", s.aod === false ? "系统未开放" : s.on === null ? "读取失败" : s.on ? "已开启" : "已关闭"],
     ["始终显示", modes()],
     ["与锁屏一致", hook(app, "linkage")],
     ["全屏息屏配置", config(s.fullscreen)],
@@ -92,23 +98,58 @@ el("settings").onclick = () => action(() => command("open-settings"));
 el("plugin").onclick = () => state.plannedPlugin ? el("remove").showModal() : action(() => change("plugin-on"));
 el("remove").onclose = () => { if (el("remove").returnValue === "remove") action(() => change("plugin-off")); };
 
+async function browse(path) {
+  el("pickerError").hidden = true;
+  const id = path.at(-1)?.id || "";
+  const data = JSON.parse(await command("browse " + shellId(id)));
+  folders = path;
+  el("pickerInfo").textContent = path.length ? path.map(folder => folder.name).join(" / ") : data.name;
+  const files = el("files");
+  files.replaceChildren();
+  if (!data.entries.length) {
+    const empty = document.createElement("p");
+    empty.textContent = "此目录没有 APK。";
+    files.append(empty);
+  }
+  for (const entry of data.entries) {
+    if (entry.directory) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "folder";
+      button.textContent = entry.name;
+      button.onclick = () => action(() => browse([...folders, entry]));
+      files.append(button);
+    } else {
+      const label = document.createElement("label");
+      const radio = document.createElement("input");
+      radio.type = "radio";
+      radio.name = "apk";
+      radio.value = entry.id;
+      radio.onchange = () => { el("apply").disabled = false; };
+      label.append(radio, document.createTextNode(entry.name));
+      files.append(label);
+    }
+  }
+  files.scrollTop = 0;
+}
+
+// Both directions send paths as hexadecimal so filenames are never interpreted by the shell.
+function shellId(id) {
+  if (!/^(?:[a-f0-9]{2})*$/.test(id)) throw new Error("文件路径无效。");
+  return id || "''";
+}
+
 el("choose").onclick = () => action(async () => {
-  const names = JSON.parse(await command("choices"));
-  el("files").replaceChildren(...names.map((name, i) => {
-    const label = document.createElement("label"), radio = document.createElement("input");
-    radio.type = "radio"; radio.name = "apk"; radio.value = name; radio.checked = i === 0;
-    label.append(radio, document.createTextNode(name)); return label;
-  }));
-  el("pickerInfo").textContent = names.length ? "Download" : "请先将手机版「息屏与锁屏编辑」APK 放入 Download。";
+  await browse([]);
   el("picker").showModal();
 });
-
+el("up").onclick = () => action(() => browse(folders.slice(0, -1)));
 el("apply").onclick = () => action(async () => {
-  const name = el("files").querySelector(":checked").value;
-  // Pass only hexadecimal bytes through the root shell. Keep the displayed filename intact.
-  const arg = Array.from(new TextEncoder().encode(name), b => b.toString(16).padStart(2, "0")).join("");
+  el("pickerError").hidden = true;
+  const id = el("files").querySelector(":checked").value;
+  await command("select " + shellId(id));
   el("picker").close();
-  await change("select " + arg);
+  await refresh();
 });
 message("正在读取平板状态…");
 action(refresh);
