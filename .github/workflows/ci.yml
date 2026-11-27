@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  universal-module:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Prepare Android SDK and Xposed API
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0"
+          curl --fail --location --retry 3 --output "$RUNNER_TEMP/api-82.jar" https://api.xposed.info/de/robv/android/xposed/api/82/api-82.jar
+          echo "f48c635f1c7469fdec0e00ad2ea0b7a6b2f5b55065784a35b7ca3a84615e8e25  $RUNNER_TEMP/api-82.jar" | sha256sum -c -
+      - name: Build and verify the universal module
+        env:
+          TABLETAOD_STORE_PASSWORD: android
+        run: |
+          keytool -genkeypair -storetype PKCS12 -alias ci -dname "CN=TabletAOD CI" -keyalg RSA -keysize 2048 -validity 7 -keystore "$RUNNER_TEMP/ci.p12" -storepass:env TABLETAOD_STORE_PASSWORD
+          python3 build.py --xposed-api "$RUNNER_TEMP/api-82.jar" --keystore "$RUNNER_TEMP/ci.p12"
+          python3 tools/verify_release.py dist/TabletAOD-v*.zip

@@ -1,0 +1,15 @@
+/dist/
+/inputs/
+__pycache__/
+*.apk
+*.jar
+*.zip
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.dpapi
+.env
+.env.*
+local.properties
+.DS_Store

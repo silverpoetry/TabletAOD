@@ -1,0 +1,6 @@
+id=hyperos_lcd_aod
+name=TabletAOD
+version=0.9.0
+versionCode=12
+author=silverpoetry
+description=为 HyperOS 4 平板接入原生息屏显示，支持自动亮度、始终显示、全屏壁纸和锁屏样式联动。
